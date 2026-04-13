@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeRush — Weak Key Training</title>
+    <meta name="description" content="Identify your weakest keys and practice targeted sessions to fix them.">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+</head>
+
+<body class="inner-page">
+
+    <!-- Sticky top nav (shared pattern) -->
+    <header class="app-topbar" role="banner">
+        <a href="home.html" class="topbar-brand" id="topbarBrand" aria-label="TypeRush Home">
+            <span class="topbar-icon">⌨️</span>
+            <span class="topbar-name">TypeRush</span>
+        </a>
+        <nav class="topbar-nav" aria-label="App navigation">
+            <a href="practice.html" class="topbar-nav-link" id="tnPractice">Practice</a>
+            <a href="weak-keys.html" class="topbar-nav-link active" id="tnWeakKeys" aria-current="page">Weak Keys</a>
+            <a href="dashboard.html" class="topbar-nav-link" id="tnDashboard">Dashboard</a>
+        </nav>
+    </header>
+
+    <main class="inner-main">
+
+        <!-- Page title block -->
+        <div class="page-hero">
+            <div class="page-hero-icon">🧠</div>
+            <h1 class="page-hero-title">Weak Key Training</h1>
+            <p class="page-hero-sub">TypeRush has analysed your sessions and found the keys that slow you down most.
+                Target them below.</p>
+        </div>
+
+        <!-- Summary stat cards -->
+        <section class="summary-cards" aria-label="Weak key overview stats">
+            <div class="summary-card" id="scTotalErrors">
+                <div class="summary-card-icon">❌</div>
+                <div class="summary-card-value" id="weakTotalErrors">0</div>
+                <div class="summary-card-label">Total Errors Logged</div>
+            </div>
+            <div class="summary-card accent" id="scMostMistake">
+                <div class="summary-card-icon">⚠️</div>
+                <div class="summary-card-value" id="weakMostMistake">—</div>
+                <div class="summary-card-label">Most Mistaken Key</div>
+            </div>
+        </section>
+
+        <!-- Legend -->
+        <div class="wk-legend" role="note">
+            <span class="wk-legend-item wk-severe">■ High error rate (&gt;20%)</span>
+            <span class="wk-legend-item wk-ok">■ Learning (&lt;20%)</span>
+        </div>
+
+        <!-- Keys grid -->
+        <section class="weak-keys-grid" id="weakKeysGrid" aria-label="All key statistics"></section>
+
+        <!-- Action CTA -->
+        <section class="wk-action-box" aria-label="Start weak key training">
+            <div class="wk-action-content">
+                <div class="wk-action-title">🚀 Train Your Weak Keys</div>
+                <p class="wk-action-desc">TypeRush will automatically generate a practice session using your identified
+                    weak letters. Complete at least one session first to detect them.</p>
+                <button id="wkStartBtn" class="ctrl-btn ctrl-btn--primary wk-start-btn"
+                    onclick="startAutoWeakPractice()" aria-label="Start automatic weak key practice">
+                    Start Weak Training
+                </button>
+            </div>
+        </section>
+
+        <!-- Bottom nav -->
+        <div class="page-bottom-nav">
+            <a href="practice.html" class="ctrl-btn ctrl-btn--ghost" id="wkNavPractice">⌨️ Practice Mode</a>
+            <a href="dashboard.html" class="ctrl-btn ctrl-btn--ghost" id="wkNavDashboard">📈 Full Dashboard</a>
+        </div>
+
+    </main>
+
+    <script>
+        function loadWeakKeys() {
+            const saved = localStorage.getItem('typemaster_pro');
+            if (!saved) {
+                document.getElementById('weakTotalErrors').textContent = '0';
+                document.getElementById('weakMostMistake').textContent = '—';
+                return;
+            }
+
+            const data = JSON.parse(saved);
+            const keyStats = data.keyStats || {};
+
+            let totalErrors = 0;
+            let maxErrors = 0;
+            let mostMistakeKey = '—';
+
+            for (let [key, stat] of Object.entries(keyStats)) {
+                const errors = stat.errors || 0;
+                totalErrors += errors;
+                if (errors > maxErrors) {
+                    maxErrors = errors;
+                    mostMistakeKey = key.toUpperCase();
+                }
+            }
+
+            document.getElementById('weakTotalErrors').textContent = totalErrors;
+            document.getElementById('weakMostMistake').textContent = mostMistakeKey;
+
+            const grid = document.getElementById('weakKeysGrid');
+            const allLetters = 'abcdefghijklmnopqrstuvwxyz'.split('');
+
+            grid.innerHTML = allLetters.map(letter => {
+                const stats = keyStats[letter] || { correct: 0, errors: 0 };
+                const total = stats.correct + stats.errors;
+                const isWeak = total >= 4 ? ((stats.errors / total) >= 0.25) : (stats.errors >= 2);
+                const errorRate = total > 0 ? ((stats.errors / total) * 100).toFixed(0) : 0;
+                const hasData = total > 0;
+
+                return `
+                <div class="wk-key-card ${isWeak ? 'weak' : ''} ${hasData ? 'has-data' : 'no-data'}" title="${letter.toUpperCase()}: ${stats.correct} correct, ${stats.errors} errors">
+                    <div class="wk-key-letter">${letter.toUpperCase()}</div>
+                    <div class="wk-key-bar-wrap">
+                        <div class="wk-key-bar" style="width: ${Math.min(100, errorRate)}%; background: ${isWeak ? 'var(--color-error)' : 'var(--color-accent-blue)'}"></div>
+                    </div>
+                    <div class="wk-key-stats">
+                        <span class="wk-correct">✓${stats.correct}</span>
+                        <span class="wk-error">✗${stats.errors}</span>
+                    </div>
+                    ${isWeak ? '<div class="wk-badge">Weak</div>' : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function startAutoWeakPractice() {
+            const saved = localStorage.getItem('typemaster_pro');
+            if (!saved) {
+                alert('No practice data yet! Complete at least one session first.');
+                return;
+            }
+
+            const data = JSON.parse(saved);
+            const keyStats = data.keyStats || {};
+            let weakLetters = [];
+
+            for (let [key, stat] of Object.entries(keyStats)) {
+                const total = stat.correct + stat.errors;
+                const isWeak = total >= 4 ? ((stat.errors / total) >= 0.25) : (stat.errors >= 2);
+                if (isWeak) weakLetters.push(key);
+            }
+
+            if (weakLetters.length === 0) {
+                alert('No weak keys detected yet! Practice a bit more and come back.');
+                return;
+            }
+
+            localStorage.setItem('auto_weak_keys', JSON.stringify(weakLetters));
+            localStorage.setItem('auto_start_session', '1');
+            window.location.href = 'practice.html';
+        }
+
+        loadWeakKeys();
+    </script>
+</body>
+
+</html>
