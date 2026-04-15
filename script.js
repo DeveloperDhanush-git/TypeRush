@@ -328,7 +328,7 @@ function getAdaptiveWeakKeys() {
 
         let isWeak = false;
         if (total >= 4) {
-            isWeak = (stat.errors / total) >= 0.25;
+            isWeak = (stat.errors / total) >= 0.10;
         } else {
             isWeak = stat.errors >= 2;
         }
