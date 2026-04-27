@@ -326,14 +326,13 @@ function getAdaptiveWeakKeys() {
     for (let [key, stat] of Object.entries(combinedStats)) {
         let total = stat.correct + stat.errors;
 
-        let isWeak = false;
-        if (total >= 4) {
-            isWeak = (stat.errors / total) >= 0.10;
-        } else {
-            isWeak = stat.errors >= 2;
+        // A key is weak ONLY if it has been pressed at least 4 times
+        // AND its error rate is 25% or higher.
+        // If the rate subsequently drops below 25% (due to more correct presses),
+        // the key is automatically excluded — no separate "remove" step needed.
+        if (total >= 4 && (stat.errors / total) >= 0.25) {
+            weakSet.add(key);
         }
-
-        if (isWeak) weakSet.add(key);
     }
     return Array.from(weakSet);
 }
